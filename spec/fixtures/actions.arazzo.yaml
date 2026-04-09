@@ -1,0 +1,72 @@
+arazzo: "1.0.0"
+info:
+  title: Action Coverage Workflows
+  version: "1.0"
+sourceDescriptions:
+  - name: test-api
+    url: ./actions.openapi.yaml
+    type: openapi
+  - name: other-spec
+    url: ./other.arazzo.yaml
+    type: arazzo  # non-openapi, skipped by loader
+
+workflows:
+  - workflowId: all-actions
+    steps:
+      # Covers: header parameters, onSuccess goto with criteria (GotoAction + when_condition),
+      # onFailure retry with wait/max_retry and criteria (RetryAction + when_condition)
+      - stepId: step-one
+        operationId: list-items
+        parameters:
+          - name: Authorization
+            in: header
+            value: $inputs.token
+        onSuccess:
+          - name: go-to-step-two
+            type: goto
+            stepId: step-two
+            criteria:
+              - condition: $statusCode == 200
+        onFailure:
+          - name: retry-on-failure
+            type: retry
+            retryAfter: 5
+            retryLimit: 3
+            criteria:
+              - condition: $statusCode >= 500
+
+      # Covers: operationId not found in spec (placeholder URL), requestBody with replacements,
+      # onSuccess end (EndAction), onFailure goto (GotoAction from failure)
+      - stepId: step-two
+        operationId: missing-operation
+        requestBody:
+          contentType: application/json
+          payload:
+            name: $inputs.name
+          replacements:
+            - target: /name
+              value: $inputs.altName
+        onSuccess:
+          - name: finish
+            type: end
+        onFailure:
+          - name: go-to-step-one
+            type: goto
+            stepId: step-one
+
+      # Covers: operationPath decoding (resolve_by_operation_path), onFailure end (EndAction),
+      # default NextAction appended when onSuccess is absent
+      - stepId: step-three
+        operationPath: test-api#/paths/~1items/get
+        onFailure:
+          - name: stop
+            type: end
+
+  # Covers: retry without retryAfter/retryLimit (RetryAction with nil wait/max_retry)
+  - workflowId: retry-no-limits
+    steps:
+      - stepId: retry-step
+        operationId: list-items
+        onFailure:
+          - name: retry-unlimited
+            type: retry

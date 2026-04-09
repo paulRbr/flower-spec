@@ -1,0 +1,197 @@
+{
+  "flower": "0.1",
+  "id": "example-oauth-service",
+  "title": "Example OAuth service",
+  "description": "Example OAuth service",
+  "flows": [
+    {
+      "id": "refresh-token-flow",
+      "description": "This is how you can refresh an access token.",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "my_client_id": {
+            "type": "string",
+            "description": "The client id"
+          },
+          "my_client_secret": {
+            "type": "string",
+            "description": "The client secret"
+          },
+          "my_redirect_uri": {
+            "type": "string",
+            "description": "The redirect uri"
+          }
+        }
+      },
+      "outputs": {
+        "access_token": "$steps.do-the-refresh.outputs.access_token",
+        "refresh_token": "$steps.do-the-refresh.outputs.refresh_token",
+        "expires_in": "$steps.do-the-refresh.outputs.expires_in"
+      },
+      "steps": [
+        {
+          "id": "do-the-auth-flow",
+          "outputs": {
+            "my_refresh_token": "$outputs.refresh_token"
+          },
+          "request": {
+            "method": "GET",
+            "url": "{workflow:authorization-code-flow}"
+          },
+          "actions": [
+            {
+              "do": "next"
+            }
+          ]
+        },
+        {
+          "id": "do-the-refresh",
+          "outputs": {
+            "access_token": "$response.body#/access_token",
+            "refresh_token": "$response.body#/refresh_token",
+            "expires_in": "$response.body#/expires_in"
+          },
+          "request": {
+            "method": "POST",
+            "url": "https://auth.example.com/oauth/token",
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "grant_type": "refresh_token",
+              "refresh_token": "$steps.do-the-auth-flow.outputs.my_refresh_token"
+            }
+          },
+          "actions": [
+            {
+              "do": "next"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "client-credentials-flow",
+      "description": "This is how you can get an access token using client credentials.",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "description": "The client id"
+          },
+          "client_secret": {
+            "type": "string",
+            "description": "The client secret"
+          }
+        }
+      },
+      "outputs": {
+        "access_token": "$steps.get-client-creds-token.outputs.access_token"
+      },
+      "steps": [
+        {
+          "id": "get-client-creds-token",
+          "outputs": {
+            "access_token": "$response.body#/access_token"
+          },
+          "request": {
+            "method": "POST",
+            "url": "https://auth.example.com/oauth/token",
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "client_id": "$inputs.client_id",
+              "client_secret": "$inputs.client_secret",
+              "grant_type": "client_credentials"
+            }
+          },
+          "actions": [
+            {
+              "do": "next"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "authorization-code-flow",
+      "description": "This is how you can get an access token using an authorization code.",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "description": "The client id"
+          },
+          "client_secret": {
+            "type": "string",
+            "description": "The client secret"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "description": "The redirect uri"
+          }
+        }
+      },
+      "outputs": {
+        "access_token": "$steps.get-access-token.outputs.access_token",
+        "refresh_token": "$steps.get-access-token.outputs.refresh_token",
+        "expires_in": "$steps.get-access-token.outputs.expires_in"
+      },
+      "steps": [
+        {
+          "id": "browser-authorize",
+          "outputs": {
+            "code": "$response.body#/code"
+          },
+          "request": {
+            "method": "GET",
+            "url": "https://auth.example.com/authorize",
+            "query": {
+              "client_id": "$inputs.client_id",
+              "redirect_uri": "$inputs.redirect_uri",
+              "response_type": "code",
+              "scope": "read",
+              "state": "12345"
+            }
+          },
+          "actions": [
+            {
+              "do": "next"
+            }
+          ]
+        },
+        {
+          "id": "get-access-token",
+          "outputs": {
+            "access_token": "$response.body#/access_token",
+            "refresh_token": "$response.body#/refresh_token",
+            "expires_in": "$response.body#/expires_in"
+          },
+          "request": {
+            "method": "POST",
+            "url": "https://auth.example.com/oauth/token",
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "grant_type": "authorization_code",
+              "code": "$steps.browser-authorize.outputs.code",
+              "redirect_uri": "$inputs.redirect_uri",
+              "client_id": "$inputs.client_id",
+              "client_secret": "$inputs.client_secret"
+            }
+          },
+          "actions": [
+            {
+              "do": "next"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

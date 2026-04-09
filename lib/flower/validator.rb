@@ -22,7 +22,7 @@ module Flower
     end
 
     def valid?(input, parse: true)
-      input = parse!(input) if parse
+      input = Parser.parse(input) if parse
 
       self.errors = @validator.validate(input).to_a
 
@@ -42,11 +42,5 @@ module Flower
     private
 
     attr_accessor :errors
-
-    def parse!(input)
-      JSON.parse(input)
-    rescue JSON::ParserError => _
-      YAML.load(input)
-    end
   end
 end

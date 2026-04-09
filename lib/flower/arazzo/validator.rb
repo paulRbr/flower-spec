@@ -2,6 +2,8 @@ require "yaml"
 require "json_schemer"
 require "open-uri"
 
+require_relative "../validator"
+
 module Flower
   module Arazzo
     class Validator < ::Flower::Validator

@@ -13,3 +13,5 @@ RSpec.configure do |config|
     c.syntax = :expect
   end
 end
+
+FIXTURES_DIR = File.expand_path("fixtures", __dir__)

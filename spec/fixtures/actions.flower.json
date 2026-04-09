@@ -1,0 +1,92 @@
+{
+  "flower": "0.1",
+  "id": "action-coverage-workflows",
+  "title": "Action Coverage Workflows",
+  "flows": [
+    {
+      "id": "all-actions",
+      "steps": [
+        {
+          "id": "step-one",
+          "request": {
+            "method": "GET",
+            "url": "/items",
+            "headers": {
+              "Authorization": "$inputs.token"
+            }
+          },
+          "actions": [
+            {
+              "do": "goto",
+              "when": "$statusCode == 200",
+              "step": "step-two"
+            },
+            {
+              "do": "retry",
+              "when": "$statusCode >= 500",
+              "wait": 5,
+              "max_retry": 3
+            }
+          ]
+        },
+        {
+          "id": "step-two",
+          "request": {
+            "method": "GET",
+            "url": "{missing-operation}",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "name": "$inputs.name"
+            }
+          },
+          "actions": [
+            {
+              "do": "end"
+            },
+            {
+              "do": "goto",
+              "step": "step-one"
+            }
+          ]
+        },
+        {
+          "id": "step-three",
+          "request": {
+            "method": "GET",
+            "url": "/items"
+          },
+          "actions": [
+            {
+              "do": "end"
+            },
+            {
+              "do": "next"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retry-no-limits",
+      "steps": [
+        {
+          "id": "retry-step",
+          "request": {
+            "method": "GET",
+            "url": "/items"
+          },
+          "actions": [
+            {
+              "do": "retry"
+            },
+            {
+              "do": "next"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
